@@ -1,0 +1,12 @@
+# Copy to `.dev.vars` for local development (`bun run dev`).
+# These are injected as bindings by Wrangler in local mode.
+# NEVER commit the real `.dev.vars` file.
+
+# Required: HS256 JWT signing secret (generate: `openssl rand -hex 32`)
+JWT_SECRET=dev-only-secret-change-me-min-32-characters!!
+
+# Optional: Cloudflare Turnstile server-side key (leave empty to disable verification locally)
+TURNSTILE_SECRET_KEY=
+
+# Optional: comma-separated allowed CORS origins (defaults below are dev-friendly)
+ALLOWED_ORIGINS=http://localhost:3000,http://localhost:5173

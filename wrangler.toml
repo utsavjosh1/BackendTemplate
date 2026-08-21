@@ -1,0 +1,130 @@
+# Wrangler configuration. Environments: default (dev), staging, production.
+#
+# IMPORTANT: bindings with the same name across environments so `Env` typing stays stable.
+# Secrets (JWT_SECRET, TURNSTILE_SECRET_KEY) are NOT defined here — set them with:
+#   wrangler secret put JWT_SECRET --env <env>
+
+name = 'api'
+main = 'src/index.ts'
+compatibility_date = '2025-10-01'
+compatibility_flags = ['nodejs_compat']
+
+# ---------------------------------------------------------------------------
+# Default environment (local development)
+# ---------------------------------------------------------------------------
+[vars]
+ENVIRONMENT = 'development'
+LOG_LEVEL = 'debug'
+ALLOWED_ORIGINS = 'http://localhost:3000,http://localhost:5173'
+
+[[d1_databases]]
+binding = 'DB'
+database_name = 'api-dev'
+database_id = 'REPLACE_WITH_DEV_DATABASE_ID'
+migrations_dir = 'migrations'
+
+[[kv_namespaces]]
+binding = 'CACHE'
+id = 'REPLACE_WITH_DEV_KV_ID'
+
+[[r2_buckets]]
+binding = 'BUCKET'
+bucket_name = 'api-dev-uploads'
+
+[[queues.producers]]
+binding = 'JOB_QUEUE'
+queue = 'api-dev-jobs'
+
+[[queues.consumers]]
+queue = 'api-dev-jobs'
+max_retries = 5
+dead_letter_queue = 'api-dev-jobs-dlq'
+max_batch_size = 10
+max_batch_timeout = 5
+
+[triggers]
+crons = ['0 3 * * *'] # daily cleanup at 03:00 UTC
+
+# ---------------------------------------------------------------------------
+# Staging
+# ---------------------------------------------------------------------------
+[env.staging]
+name = 'api-staging'
+routes = [{ pattern = 'api-staging.example.com', custom_domain = true }]
+
+[env.staging.vars]
+ENVIRONMENT = 'staging'
+LOG_LEVEL = 'info'
+ALLOWED_ORIGINS = 'https://staging.example.com'
+
+[[env.staging.d1_databases]]
+binding = 'DB'
+database_name = 'api-staging'
+database_id = 'REPLACE_WITH_STAGING_DATABASE_ID'
+migrations_dir = 'migrations'
+
+[[env.staging.kv_namespaces]]
+binding = 'CACHE'
+id = 'REPLACE_WITH_STAGING_KV_ID'
+
+[[env.staging.r2_buckets]]
+binding = 'BUCKET'
+bucket_name = 'api-staging-uploads'
+
+[[env.staging.queues.producers]]
+binding = 'JOB_QUEUE'
+queue = 'api-staging-jobs'
+
+[[env.staging.queues.consumers]]
+queue = 'api-staging-jobs'
+max_retries = 5
+dead_letter_queue = 'api-staging-jobs-dlq'
+
+[env.staging.triggers]
+crons = ['0 3 * * *']
+
+# ---------------------------------------------------------------------------
+# Production
+# ---------------------------------------------------------------------------
+[env.production]
+name = 'api-production'
+routes = [{ pattern = 'api.example.com', custom_domain = true }]
+
+[env.production.vars]
+ENVIRONMENT = 'production'
+LOG_LEVEL = 'info'
+ALLOWED_ORIGINS = 'https://example.com,https://app.example.com'
+
+[[env.production.d1_databases]]
+binding = 'DB'
+database_name = 'api-production'
+database_id = 'REPLACE_WITH_PRODUCTION_DATABASE_ID'
+migrations_dir = 'migrations'
+
+[[env.production.kv_namespaces]]
+binding = 'CACHE'
+id = 'REPLACE_WITH_PRODUCTION_KV_ID'
+
+[[env.production.r2_buckets]]
+binding = 'BUCKET'
+bucket_name = 'api-production-uploads'
+
+[[env.production.queues.producers]]
+binding = 'JOB_QUEUE'
+queue = 'api-production-jobs'
+
+[[env.production.queues.consumers]]
+queue = 'api-production-jobs'
+max_retries = 5
+dead_letter_queue = 'api-production-jobs-dlq'
+
+[env.production.triggers]
+crons = ['0 3 * * *']
+
+# Observability: structured logs visible via `wrangler tail` and the dashboard.
+[observability.logs]
+enabled = true
+
+# Note on rate limiting: this project uses a KV-based fixed-window limiter by
+# default. If you need strong consistency (exact limits under high concurrency),
+# migrate to a Durable Object based limiter — see README "Rate limiting".
